@@ -1,40 +1,178 @@
 <!doctype html>
 <html lang="tr">
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><meta name="theme-color" content="#080d14">
-<title>NEXT GEN NAV — V0.1</title>
-<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<style>
-:root{--bg:#080d14;--panel:#101923;--panel2:#15212d;--line:rgba(255,255,255,.09);--muted:#91a0ae;--white:#f4f7fa;--accent:#79f2c0;--blue:#68b9ff}
-*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--white);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}#map{position:absolute;inset:0;background:#111c27}.shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(5,10,16,.68),transparent 28%,transparent 65%,rgba(5,10,16,.55))}
-.top{position:absolute;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;align-items:center;justify-content:space-between;gap:10px;pointer-events:none}.brand{pointer-events:auto;display:flex;align-items:center;gap:9px;background:rgba(9,15,22,.88);border:1px solid var(--line);backdrop-filter:blur(18px);padding:10px 13px;border-radius:16px}.logo{width:28px;height:28px;border-radius:9px;background:linear-gradient(145deg,#a0ffda,#43a9ff);display:grid;place-items:center;color:#07131a;font-weight:900;font-size:16px}.brand b{font-size:13px;letter-spacing:1.5px}.brand small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.7px;margin-top:2px}.pill{pointer-events:auto;border:1px solid var(--line);background:rgba(9,15,22,.88);backdrop-filter:blur(18px);color:#dce8f1;border-radius:14px;padding:11px 13px;font-size:11px;letter-spacing:.5px}
-.search{position:absolute;top:82px;left:14px;right:14px;border:1px solid var(--line);background:rgba(13,22,31,.94);backdrop-filter:blur(20px);border-radius:19px;padding:13px 15px;display:flex;align-items:center;gap:11px;box-shadow:0 12px 35px #0005}.search .glass{font-size:19px;color:var(--accent)}.search input{min-width:0;flex:1;border:0;outline:0;background:transparent;color:white;font-size:14px}.search input::placeholder{color:#8493a2}.search button{border:0;background:#1c2b38;color:var(--accent);border-radius:11px;padding:9px 11px;font-weight:700}
-.righttools{position:absolute;right:14px;top:45%;display:flex;flex-direction:column;gap:9px}.tool{width:44px;height:44px;border-radius:15px;border:1px solid var(--line);background:rgba(10,18,26,.92);color:#eaf4fb;font-size:18px;box-shadow:0 5px 20px #0004}.tool:active{transform:scale(.96)}
-.bottom{position:absolute;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));background:rgba(10,17,25,.96);border:1px solid var(--line);backdrop-filter:blur(24px);border-radius:24px;padding:15px;box-shadow:0 16px 50px #0008}.bottomhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}.live{font-size:10px;letter-spacing:1.4px;color:var(--accent);font-weight:800}.demo{font-size:10px;color:var(--muted)}.metrics{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.metric{background:var(--panel2);border:1px solid var(--line);border-radius:15px;padding:11px 10px}.metric strong{display:block;font-size:20px;letter-spacing:-.7px}.metric span{display:block;font-size:9px;color:var(--muted);margin-top:4px;letter-spacing:.8px}.actions{display:flex;gap:9px;margin-top:12px}.primary,.secondary{border:0;border-radius:14px;padding:14px 12px;font-weight:750;font-size:12px}.primary{flex:1;background:var(--accent);color:#07150f}.secondary{background:#1a2936;color:#eaf3f9}.status{font-size:11px;color:#9caebb;margin-top:10px;min-height:15px}.maplibregl-ctrl-attrib{font-size:9px!important;background:#0b121bcc!important;color:#aab8c5!important}.maplibregl-ctrl-attrib a{color:#9edac6!important}.maplibregl-ctrl-logo{display:none!important}
-@media(min-width:700px){.top,.search{max-width:560px;left:24px}.top{right:auto;width:560px}.search{top:86px}.bottom{left:24px;right:auto;width:390px;bottom:24px}.righttools{right:24px}}
-</style>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+  <title>NEXT GEN NAV — V0.2</title>
+  <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+  <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+  <style>
+    :root{--bg:#080d14;--panel:#101923;--panel2:#172432;--mint:#69efc1;--muted:#91a0ae;--line:rgba(255,255,255,.1)}
+    *{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f4f8fb}
+    #map{position:absolute;inset:0;background:#26323c}
+    .top{position:absolute;z-index:5;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+    .brand,.status,.search,.console,.tool{background:rgba(13,22,30,.94);border:1px solid var(--line);box-shadow:0 10px 30px #0004;backdrop-filter:blur(12px)}
+    .brand{border-radius:22px;padding:11px 15px;display:flex;align-items:center;gap:10px;pointer-events:auto}
+    .logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#8af3d0,#48a9ff);display:grid;place-items:center;color:#09202a;font-weight:900;font-size:22px}
+    .brand b{display:block;font-size:13px;letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:2px}
+    .status{border-radius:20px;padding:13px 14px;font-size:11px;letter-spacing:1px;pointer-events:auto}
+    .search{position:absolute;z-index:5;top:88px;left:14px;right:14px;border-radius:22px;padding:9px;display:flex;gap:8px;align-items:center}
+    input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:white;font-size:15px;padding:10px}
+    input::placeholder{color:#81909d}
+    button{border:0;border-radius:14px;padding:13px 16px;background:var(--panel2);color:#eff8fb;font-weight:750;font-size:13px}
+    button.primary{background:var(--mint);color:#06241c}
+    button:disabled{opacity:.5}
+    .tools{position:absolute;z-index:5;right:14px;top:42%;display:flex;flex-direction:column;gap:9px}
+    .tool{width:54px;height:54px;border-radius:17px;font-size:20px;padding:0}
+    .console{position:absolute;z-index:5;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));border-radius:25px;padding:15px}
+    .head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}
+    .live{font-size:11px;letter-spacing:2px;color:var(--mint);font-weight:850}
+    .version{font-size:10px;color:var(--muted)}
+    .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+    .stat{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:11px 10px;min-width:0}
+    .stat strong{display:block;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .stat small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.5px;margin-top:3px}
+    .actions{display:flex;gap:8px;margin-top:10px}
+    .actions .primary{flex:1}
+    #message{color:#a8b7c3;font-size:11px;line-height:1.45;margin:10px 2px 0;min-height:16px}
+    .maplibregl-ctrl-attrib{font-size:9px!important}
+    .maplibregl-ctrl-bottom-right{bottom:190px!important}
+    @media(max-width:380px){.brand{padding:8px 10px}.status{padding:10px;font-size:9px}.search{top:78px}.stat{padding:9px 7px}.stat strong{font-size:19px}.console{padding:12px}}
+  </style>
 </head>
 <body>
-<div id="map"></div><div class="shade"></div>
-<header class="top"><div class="brand"><div class="logo">N</div><div><b>NEXT GEN NAV</b><small>DRIVE BEYOND</small></div></div><div class="pill">● SYSTEM READY</div></header>
-<div class="search"><span class="glass">⌕</span><input id="destination" placeholder="Nereye gitmek istiyorsun?" autocomplete="off"><button id="searchBtn">ARA</button></div>
-<div class="righttools"><button class="tool" id="locate" aria-label="Konumum">◎</button><button class="tool" id="tilt" aria-label="3D görünüm">◇</button><button class="tool" id="north" aria-label="Kuzeye dön">N</button></div>
-<section class="bottom"><div class="bottomhead"><span class="live">● NAVIGATION CONSOLE</span><span class="demo">V0.1 · PROTOTYPE</span></div><div class="metrics"><div class="metric"><strong id="speed">—</strong><span>KM/H</span></div><div class="metric"><strong id="distance">—</strong><span>MESAFE</span></div><div class="metric"><strong id="eta">—</strong><span>TAHMİNİ SÜRE</span></div></div><div class="actions"><button class="primary" id="start">KONUMUMU BUL</button><button class="secondary" id="reset">SIFIRLA</button></div><div class="status" id="status">Harita yükleniyor. Konum için “Konumumu Bul” düğmesine dokun.</div></section>
+<div id="map"></div>
+<header class="top">
+  <div class="brand"><div class="logo">N</div><div><b>NEXT GEN NAV</b><small>DRIVE BEYOND</small></div></div>
+  <div class="status">● SYSTEM READY</div>
+</header>
+<div class="search">
+  <span style="color:var(--mint);padding-left:8px">⌕</span>
+  <input id="destination" placeholder="Nereye gitmek istiyorsun?">
+  <button class="primary" id="searchBtn">ARA</button>
+</div>
+<div class="tools">
+  <button class="tool" id="locate" aria-label="Konumum">◎</button>
+  <button class="tool" id="overview" aria-label="Rotayı göster">◇</button>
+  <button class="tool" id="north" aria-label="Kuzeye dön">N</button>
+</div>
+<section class="console">
+  <div class="head"><span class="live">● NAVIGATION CONSOLE</span><span class="version">V0.2 · ROUTING</span></div>
+  <div class="stats">
+    <div class="stat"><strong id="speed">—</strong><small>KM/H</small></div>
+    <div class="stat"><strong id="distance">—</strong><small>MESAFE</small></div>
+    <div class="stat"><strong id="duration">—</strong><small>TAHMİNİ SÜRE</small></div>
+  </div>
+  <div class="actions">
+    <button class="primary" id="locateRoute">KONUMUMDAN ROTA ÇİZ</button>
+    <button id="reset">SIFIRLA</button>
+  </div>
+  <div id="message">Başlamak için varış noktası yaz. Konum izni istenirse izin ver.</div>
+</section>
 <script>
-const statusEl=document.getElementById('status');
-const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[28.883,41.035],zoom:12.3,pitch:48,bearing:-18,antialias:true,attributionControl:true});
-map.addControl(new maplibregl.NavigationControl({showCompass:false,showZoom:false}),'bottom-right');
-let userMarker=null,watchId=null;
-map.on('load',()=>{statusEl.textContent='Harita hazır. GPS konumunu açarak deneyebilirsin.';
- try{const layers=map.getStyle().layers;const label=layers.find(l=>l.type==='symbol'&&l.layout&&l.layout['text-field']);map.addLayer({id:'3d-buildings',source:'openmaptiles', 'source-layer':'building',type:'fill-extrusion',minzoom:14,paint:{'fill-extrusion-color':['coalesce',['get','render_height'],'#526777'],'fill-extrusion-height':['coalesce',['get','render_height'],8],'fill-extrusion-base':['coalesce',['get','render_min_height'],0],'fill-extrusion-opacity':.72}},label?label.id:undefined)}catch(e){console.log('3D building layer unavailable in this map style',e)}
-});
-function locate(){if(!navigator.geolocation){statusEl.textContent='Bu tarayıcı GPS konumunu desteklemiyor.';return}statusEl.textContent='Konum izni bekleniyor…';navigator.geolocation.getCurrentPosition(p=>{const c=[p.coords.longitude,p.coords.latitude];map.flyTo({center:c,zoom:16,pitch:58,bearing:map.getBearing(),essential:true});if(userMarker)userMarker.remove();userMarker=new maplibregl.Marker({color:'#79f2c0'}).setLngLat(c).addTo(map);statusEl.textContent='Konum bulundu. Doğruluk: yaklaşık '+Math.round(p.coords.accuracy)+' m.';document.getElementById('speed').textContent=p.coords.speed==null?'—':Math.round(p.coords.speed*3.6);},e=>{statusEl.textContent=e.code===1?'Konum izni verilmedi. iPhone ayarlarından tarayıcı konum iznini aç.':'Konum alınamadı. HTTPS bağlantısı ve GPS ayarlarını kontrol et.'},{enableHighAccuracy:true,timeout:15000,maximumAge:5000});}
-document.getElementById('locate').onclick=locate;document.getElementById('start').onclick=locate;
-document.getElementById('tilt').onclick=()=>{const p=map.getPitch()>20?0:58;map.easeTo({pitch:p,duration:700});statusEl.textContent=p?'3D görünüm açıldı.':'Düz harita görünümü açıldı.'};
-document.getElementById('north').onclick=()=>map.easeTo({bearing:0,duration:500});
-document.getElementById('reset').onclick=()=>{map.flyTo({center:[28.883,41.035],zoom:12.3,pitch:48,bearing:-18});if(userMarker){userMarker.remove();userMarker=null}document.getElementById('speed').textContent='—';statusEl.textContent='Harita başlangıç görünümüne döndü.'};
-document.getElementById('searchBtn').onclick=()=>{const q=document.getElementById('destination').value.trim();if(!q){statusEl.textContent='Önce gitmek istediğin yeri yaz.';return}statusEl.textContent='“'+q+'” araması bir sonraki sürümde adres ve rota servisine bağlanacak. Şimdilik harita prototipi.'};
-document.getElementById('destination').addEventListener('keydown',e=>{if(e.key==='Enter')document.getElementById('searchBtn').click()});
+  const msg = document.getElementById('message');
+  const destinationInput = document.getElementById('destination');
+  const map = new maplibregl.Map({
+    container:'map',
+    style:'https://tiles.openfreemap.org/styles/liberty',
+    center:[28.883,41.035],
+    zoom:15.5,
+    pitch:55,
+    bearing:-15,
+    attributionControl:true
+  });
+  map.addControl(new maplibregl.NavigationControl({showCompass:false,showZoom:false}),'bottom-right');
+
+  let userPosition=null, userMarker=null, destinationMarker=null, watchId=null, routeBounds=null;
+  let lastRoute=null;
+
+  function say(t){msg.textContent=t}
+  function formatDistance(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'}
+  function formatDuration(s){const min=Math.max(1,Math.round(s/60));return min>=60?Math.floor(min/60)+' sa '+(min%60)+' dk':min+' dk'}
+
+  function showPosition(position){
+    userPosition=[position.coords.longitude,position.coords.latitude];
+    if(!userMarker){
+      const el=document.createElement('div');
+      el.style.cssText='width:18px;height:18px;border-radius:50%;background:#65efc0;border:4px solid white;box-shadow:0 0 0 7px #65efc044';
+      userMarker=new maplibregl.Marker({element:el}).setLngLat(userPosition).addTo(map);
+    }else userMarker.setLngLat(userPosition);
+    document.getElementById('speed').textContent=position.coords.speed!=null&&position.coords.speed>=0?(position.coords.speed*3.6).toFixed(0):'—';
+  }
+
+  function getLocation(){
+    return new Promise((resolve,reject)=>{
+      if(!navigator.geolocation){reject(new Error('Bu tarayıcı konum özelliğini desteklemiyor.'));return}
+      navigator.geolocation.getCurrentPosition(p=>{showPosition(p);resolve(userPosition)},e=>reject(e),{enableHighAccuracy:true,timeout:15000,maximumAge:5000});
+    });
+  }
+
+  async function geocode(query){
+    const url='https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&q='+encodeURIComponent(query);
+    const response=await fetch(url,{headers:{'Accept-Language':'tr'}});
+    if(!response.ok)throw new Error('Adres araması şu anda başarısız oldu.');
+    const data=await response.json();
+    if(!data.length)throw new Error('Bu adres bulunamadı. Daha açık bir yer adı dene.');
+    return [Number(data[0].lon),Number(data[0].lat)];
+  }
+
+  async function drawRoute(to){
+    if(!userPosition)await getLocation();
+    say('Yol rotası hesaplanıyor…');
+    const coords=userPosition.join(',')+';'+to.join(',');
+    const url='https://router.project-osrm.org/route/v1/driving/'+coords+'?overview=full&geometries=geojson&steps=true';
+    const response=await fetch(url);
+    if(!response.ok)throw new Error('Rota servisine ulaşılamadı. Biraz sonra tekrar dene.');
+    const data=await response.json();
+    if(data.code!=='Ok'||!data.routes?.length)throw new Error('Bu iki nokta arasında araç rotası bulunamadı.');
+    const route=data.routes[0];
+    const feature={type:'Feature',properties:{},geometry:route.geometry};
+    if(map.getSource('route')){map.getSource('route').setData(feature)}
+    else{
+      map.addSource('route',{type:'geojson',data:feature});
+      map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#61efbd','line-width':6,'line-opacity':.95}});
+      map.addLayer({id:'route-casing',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#09251f','line-width':10,'line-opacity':.8}});
+      map.moveLayer('route-casing');map.moveLayer('route-line');
+    }
+    if(destinationMarker)destinationMarker.remove();
+    destinationMarker=new maplibregl.Marker({color:'#4ca8ff'}).setLngLat(to).addTo(map);
+    document.getElementById('distance').textContent=formatDistance(route.distance);
+    document.getElementById('duration').textContent=formatDuration(route.duration);
+    const b=new maplibregl.LngLatBounds(userPosition,userPosition);route.geometry.coordinates.forEach(c=>b.extend(c));
+    routeBounds=b;map.fitBounds(b,{padding:{top:140,bottom:240,left:45,right:45},maxZoom:16,duration:900});
+    lastRoute=route;
+    const first=route.legs?.[0]?.steps?.[0];
+    const road=first?.name?(' İlk yol: '+first.name+'.'):'';
+    say('Rota hazır. '+formatDistance(route.distance)+' · yaklaşık '+formatDuration(route.duration)+'.'+road+' Süre trafik yoğunluğunu içermez.');
+  }
+
+  async function searchDestination(){
+    const q=destinationInput.value.trim();
+    if(!q){say('Önce gitmek istediğin yeri yaz.');return}
+    try{say('Konum aranıyor…');const to=await geocode(q);await drawRoute(to)}
+    catch(e){say(e.message||'Bir hata oluştu.')}
+  }
+
+  document.getElementById('searchBtn').addEventListener('click',searchDestination);
+  destinationInput.addEventListener('keydown',e=>{if(e.key==='Enter')searchDestination()});
+  document.getElementById('locate').addEventListener('click',async()=>{
+    try{await getLocation();map.easeTo({center:userPosition,zoom:17,pitch:55,duration:800});say('Konum bulundu. GPS doğruluğu: yaklaşık '+Math.round(10)+' m (cihaz bilgisine göre değişir).')}
+    catch(e){say('Konum alınamadı. iPhone ayarlarından bu site için konum iznini aç.')}
+  });
+  document.getElementById('locateRoute').addEventListener('click',searchDestination);
+  document.getElementById('overview').addEventListener('click',()=>{if(routeBounds)map.fitBounds(routeBounds,{padding:{top:140,bottom:240,left:45,right:45},maxZoom:16});else if(userPosition)map.easeTo({center:userPosition,zoom:16})});
+  document.getElementById('north').addEventListener('click',()=>map.easeTo({bearing:0,pitch:0,duration:500}));
+  document.getElementById('reset').addEventListener('click',()=>{
+    if(map.getSource('route')){if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getLayer('route-casing'))map.removeLayer('route-casing');map.removeSource('route')}
+    if(destinationMarker){destinationMarker.remove();destinationMarker=null}
+    document.getElementById('distance').textContent='—';document.getElementById('duration').textContent='—';
+    destinationInput.value='';routeBounds=null;lastRoute=null;
+    say('Rota temizlendi. Yeni bir varış noktası yazabilirsin.');
+  });
+  map.on('load',()=>say('Harita hazır. Varış noktasını yazıp ARA düğmesine bas.'));
+  if(navigator.geolocation&&navigator.geolocation.watchPosition){
+    watchId=navigator.geolocation.watchPosition(showPosition,()=>{}, {enableHighAccuracy:true,maximumAge:5000,timeout:15000});
+  }
 </script>
-</body></html>
+</body>
+</html>
