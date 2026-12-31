@@ -23,7 +23,7 @@
 <section class="bottom"><div class="bottomhead"><span class="live">● NAVIGATION CONSOLE</span><span class="demo">V0.1 · PROTOTYPE</span></div><div class="metrics"><div class="metric"><strong id="speed">—</strong><span>KM/H</span></div><div class="metric"><strong id="distance">—</strong><span>MESAFE</span></div><div class="metric"><strong id="eta">—</strong><span>TAHMİNİ SÜRE</span></div></div><div class="actions"><button class="primary" id="start">KONUMUMU BUL</button><button class="secondary" id="reset">SIFIRLA</button></div><div class="status" id="status">Harita yükleniyor. Konum için “Konumumu Bul” düğmesine dokun.</div></section>
 <script>
 const statusEl=document.getElementById('status');
-const map=new maplibregl.Map({container:'map',style:'https://demotiles.maplibre.org/style.json',center:[28.883,41.035],zoom:12.3,pitch:48,bearing:-18,antialias:true,attributionControl:true});
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[28.883,41.035],zoom:12.3,pitch:48,bearing:-18,antialias:true,attributionControl:true});
 map.addControl(new maplibregl.NavigationControl({showCompass:false,showZoom:false}),'bottom-right');
 let userMarker=null,watchId=null;
 map.on('load',()=>{statusEl.textContent='Harita hazır. GPS konumunu açarak deneyebilirsin.';
