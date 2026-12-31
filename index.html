@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-  <title>NEXT GEN NAV — V0.2</title>
+  <title>NEXT GEN NAV — V0.3</title>
   <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
   <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
   <style>
@@ -35,7 +35,7 @@
     .actions{display:flex;gap:8px;margin-top:10px}
     .actions .primary{flex:1}
     #message{color:#a8b7c3;font-size:11px;line-height:1.45;margin:10px 2px 0;min-height:16px}
-    .maplibregl-ctrl-attrib{font-size:9px!important}
+    .guidance{display:none;margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:15px;background:#0b141d}.guidance strong{display:block;font-size:13px}.guidance small{display:block;color:var(--muted);font-size:10px;margin-top:4px}.actions .navbtn{background:#203548;color:#dffbf2}.actions .navbtn.active{background:#ffca6a;color:#1d1b13}.maplibregl-ctrl-attrib{font-size:9px!important}
     .maplibregl-ctrl-bottom-right{bottom:190px!important}
     @media(max-width:380px){.brand{padding:8px 10px}.status{padding:10px;font-size:9px}.search{top:78px}.stat{padding:9px 7px}.stat strong{font-size:19px}.console{padding:12px}}
   </style>
@@ -57,7 +57,7 @@
   <button class="tool" id="north" aria-label="Kuzeye dön">N</button>
 </div>
 <section class="console">
-  <div class="head"><span class="live">● NAVIGATION CONSOLE</span><span class="version">V0.2 · ROUTING</span></div>
+  <div class="head"><span class="live">● NAVIGATION CONSOLE</span><span class="version">V0.3 · SMART NAV</span></div>
   <div class="stats">
     <div class="stat"><strong id="speed">—</strong><small>KM/H</small></div>
     <div class="stat"><strong id="distance">—</strong><small>MESAFE</small></div>
@@ -67,6 +67,11 @@
     <button class="primary" id="locateRoute">KONUMUMDAN ROTA ÇİZ</button>
     <button id="reset">SIFIRLA</button>
   </div>
+  <div class="actions">
+    <button id="startNav" class="navbtn" disabled>NAVİGASYONU BAŞLAT</button>
+    <button id="voiceBtn">SES: AÇIK</button>
+  </div>
+  <div class="guidance" id="guidance"><strong id="nextTurn">Rota oluşturuldu</strong><small id="turnDistance">Navigasyonu başlatabilirsin.</small></div>
   <div id="message">Başlamak için varış noktası yaz. Konum izni istenirse izin ver.</div>
 </section>
 <script>
@@ -85,8 +90,14 @@
 
   let userPosition=null, userMarker=null, destinationMarker=null, watchId=null, routeBounds=null;
   let lastRoute=null;
+  let routeSteps=[], nextStepIndex=1, navigationActive=false, voiceEnabled=true, lastSpoken='';
 
   function say(t){msg.textContent=t}
+  function announce(t){if(!voiceEnabled||!('speechSynthesis' in window))return;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='tr-TR';u.rate=1;window.speechSynthesis.speak(u)}
+  function instruction(step){const m=step?.maneuver||{};const type=m.type||'continue', mod=m.modifier||'';const names={depart:'Harekete başlayın',arrive:'Varış noktasına ulaştınız',turn:'Dönün',merge:'Yola katılın',roundabout:'Dönel kavşaktan çıkın',fork:'Yol ayrımında ilerleyin', 'end of road':'Yol sonunda dönün',continue:'Düz devam edin','on ramp':'Bağlantı yoluna girin','off ramp':'Bağlantı yolundan çıkın'};const base=names[type]||'Rotayı takip edin';const side=mod==='left'?'sola':mod==='right'?'sağa':mod==='slight left'?'hafif sola':mod==='slight right'?'hafif sağa':mod==='uturn'?'U dönüşü yaparak':'';return (base+(side?' '+side:'' )+(step.name?' · '+step.name:'' )).trim()}
+  function haversine(a,b){const r=Math.PI/180,dLat=(b[1]-a[1])*r,dLon=(b[0]-a[0])*r;const x=Math.sin(dLat/2)**2+Math.cos(a[1]*r)*Math.cos(b[1]*r)*Math.sin(dLon/2)**2;return 6371000*2*Math.atan2(Math.sqrt(x),Math.sqrt(1-x))}
+  function updateGuidance(){const box=document.getElementById('guidance');if(!lastRoute||!routeSteps.length){box.style.display='none';return}box.style.display='block';const step=routeSteps[Math.min(nextStepIndex,routeSteps.length-1)];if(!step){document.getElementById('nextTurn').textContent='Varış noktasına ulaştınız';document.getElementById('turnDistance').textContent='';return}document.getElementById('nextTurn').textContent=instruction(step);const d=userPosition?haversine(userPosition,step.maneuver.location):null;document.getElementById('turnDistance').textContent=d==null?'Navigasyon başlatıldığında mesafe gösterilir.':'Dönüşe yaklaşık '+formatDistance(d)+' kaldı.';if(navigationActive&&d!=null&&d<120){const text=instruction(step);if(lastSpoken!==text){announce(text);lastSpoken=text}if(d<35&&nextStepIndex<routeSteps.length-1){nextStepIndex++;lastSpoken='';updateGuidance()}}}
+
   function formatDistance(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.round(m)+' m'}
   function formatDuration(s){const min=Math.max(1,Math.round(s/60));return min>=60?Math.floor(min/60)+' sa '+(min%60)+' dk':min+' dk'}
 
@@ -98,6 +109,7 @@
       userMarker=new maplibregl.Marker({element:el}).setLngLat(userPosition).addTo(map);
     }else userMarker.setLngLat(userPosition);
     document.getElementById('speed').textContent=position.coords.speed!=null&&position.coords.speed>=0?(position.coords.speed*3.6).toFixed(0):'—';
+    updateGuidance();
   }
 
   function getLocation(){
@@ -141,6 +153,11 @@
     const b=new maplibregl.LngLatBounds(userPosition,userPosition);route.geometry.coordinates.forEach(c=>b.extend(c));
     routeBounds=b;map.fitBounds(b,{padding:{top:140,bottom:240,left:45,right:45},maxZoom:16,duration:900});
     lastRoute=route;
+    routeSteps=(route.legs||[]).flatMap(leg=>leg.steps||[]).filter(step=>step.maneuver&&step.maneuver.location);
+    nextStepIndex=Math.min(1,Math.max(0,routeSteps.length-1));
+    navigationActive=false;lastSpoken='';
+    const startButton=document.getElementById('startNav');startButton.disabled=false;startButton.textContent='NAVİGASYONU BAŞLAT';startButton.classList.remove('active');
+    updateGuidance();
     const first=route.legs?.[0]?.steps?.[0];
     const road=first?.name?(' İlk yol: '+first.name+'.'):'';
     say('Rota hazır. '+formatDistance(route.distance)+' · yaklaşık '+formatDuration(route.duration)+'.'+road+' Süre trafik yoğunluğunu içermez.');
@@ -160,12 +177,14 @@
     catch(e){say('Konum alınamadı. iPhone ayarlarından bu site için konum iznini aç.')}
   });
   document.getElementById('locateRoute').addEventListener('click',searchDestination);
+  document.getElementById('startNav').addEventListener('click',()=>{if(!lastRoute)return;navigationActive=!navigationActive;const b=document.getElementById('startNav');b.textContent=navigationActive?'NAVİGASYONU DURDUR':'NAVİGASYONU BAŞLAT';b.classList.toggle('active',navigationActive);if(navigationActive){lastSpoken='';updateGuidance();announce('Navigasyon başladı. '+instruction(routeSteps[nextStepIndex]));say('Navigasyon aktif. GPS açık kalmalı.')}else{window.speechSynthesis?.cancel();say('Navigasyon duraklatıldı.')}});
+  document.getElementById('voiceBtn').addEventListener('click',()=>{voiceEnabled=!voiceEnabled;document.getElementById('voiceBtn').textContent='SES: '+(voiceEnabled?'AÇIK':'KAPALI');if(!voiceEnabled)window.speechSynthesis?.cancel();});
   document.getElementById('overview').addEventListener('click',()=>{if(routeBounds)map.fitBounds(routeBounds,{padding:{top:140,bottom:240,left:45,right:45},maxZoom:16});else if(userPosition)map.easeTo({center:userPosition,zoom:16})});
   document.getElementById('north').addEventListener('click',()=>map.easeTo({bearing:0,pitch:0,duration:500}));
   document.getElementById('reset').addEventListener('click',()=>{
     if(map.getSource('route')){if(map.getLayer('route-line'))map.removeLayer('route-line');if(map.getLayer('route-casing'))map.removeLayer('route-casing');map.removeSource('route')}
     if(destinationMarker){destinationMarker.remove();destinationMarker=null}
-    document.getElementById('distance').textContent='—';document.getElementById('duration').textContent='—';
+    document.getElementById('distance').textContent='—';document.getElementById('duration').textContent='—';document.getElementById('startNav').disabled=true;document.getElementById('startNav').textContent='NAVİGASYONU BAŞLAT';document.getElementById('startNav').classList.remove('active');document.getElementById('guidance').style.display='none';navigationActive=false;routeSteps=[];window.speechSynthesis?.cancel();
     destinationInput.value='';routeBounds=null;lastRoute=null;
     say('Rota temizlendi. Yeni bir varış noktası yazabilirsin.');
   });
