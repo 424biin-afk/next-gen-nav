@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="theme-color" content="#080d14">
+<meta name="application-name" content="NEXT GEN NAV V1.1">
+<meta name="description" content="NEXT GEN NAV V1.1: GPS filtreleme ve rota takibi prototipi. Trafik, şerit ve yol kapanışı verisi sağlamaz; sürüşte ekrana bakmayın.">
+<title>NEXT GEN NAV — V1.1</title>
+<link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<style>
+:root{--bg:#080d14;--panel:#101923;--panel2:#172432;--mint:#69efc1;--muted:#91a0ae;--line:rgba(255,255,255,.1)}
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:var(--bg);font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#f4f8fb}
+#map{position:absolute;inset:0;background:#26323c}
+.top{position:absolute;z-index:5;top:max(14px,env(safe-area-inset-top));left:14px;right:14px;display:flex;justify-content:space-between;align-items:center;gap:8px;pointer-events:none}
+.brand,.status,.search,.console,.tool{background:rgba(13,22,30,.94);border:1px solid var(--line);box-shadow:0 10px 30px #0004;backdrop-filter:blur(12px)}
+.brand{border-radius:22px;padding:11px 15px;display:flex;align-items:center;gap:10px;pointer-events:auto}.logo{width:40px;height:40px;border-radius:13px;background:linear-gradient(135deg,#8af3d0,#48a9ff);display:grid;place-items:center;color:#09202a;font-weight:900;font-size:22px}
+.brand b{display:block;font-size:13px;letter-spacing:2px}.brand small{display:block;color:var(--muted);font-size:10px;letter-spacing:2px;margin-top:2px}.status{border-radius:20px;padding:13px 14px;font-size:11px;letter-spacing:1px;pointer-events:auto}
+.search{position:absolute;z-index:5;top:88px;left:14px;right:14px;border-radius:22px;padding:9px;display:flex;gap:8px;align-items:center}input{min-width:0;flex:1;background:transparent;border:0;outline:0;color:white;font-size:15px;padding:10px}input::placeholder{color:#81909d}
+button{border:0;border-radius:14px;padding:13px 16px;background:var(--panel2);color:#eff8fb;font-weight:750;font-size:13px}button.primary{background:var(--mint);color:#06241c}button:disabled{opacity:.5}
+.turn-banner{display:none;position:absolute;z-index:6;top:154px;left:14px;right:14px;align-items:center;gap:13px;padding:13px 15px;border:1px solid rgba(255,255,255,.13);border-radius:20px;background:rgba(13,22,30,.96);box-shadow:0 12px 34px #0005;backdrop-filter:blur(14px)}.turn-banner.visible{display:flex}.turn-arrow{width:48px;height:48px;flex:0 0 48px;border-radius:15px;background:#69efc1;color:#06241c;display:grid;place-items:center;font-size:29px;font-weight:900}.turn-copy{min-width:0;flex:1}.turn-distance{font-size:21px;font-weight:850;line-height:1.15}.turn-instruction{font-size:12px;color:#c0ccd5;margin-top:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tools{position:absolute;z-index:5;right:14px;top:42%;display:flex;flex-direction:column;gap:9px}.tool{width:54px;height:54px;border-radius:17px;font-size:20px;padding:0}
+.console{position:absolute;z-index:5;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));border-radius:25px;padding:15px}.head{display:flex;justify-content:space-between;align-items:center;margin-bottom:13px}.live{font-size:11px;letter-spacing:2px;color:var(--mint);font-weight:850}.version{font-size:10px;color:var(--muted)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.route-picker{display:none;width:100%;margin-top:9px;padding:10px 12px;border:1px solid var(--line);border-radius:13px;background:var(--panel2);color:#eff8fb;font-size:12px}.stat{background:var(--panel2);border:1px solid var(--line);border-radius:18px;padding:11px 10px;min-width:0}.stat strong{display:block;font-size:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.stat small{display:block;color:var(--muted);font-size:9px;letter-spacing:1.5px;margin-top:3px}
+.actions{display:flex;gap:7px;margin-top:10px}.actions button{padding:12px 9px;font-size:11px}.actions .primary{flex:1}.secondary-actions button{flex:1;background:#142330;color:#dce8ee}.secondary-actions button.active{background:#1a3b36;color:var(--mint)}#message{color:#a8b7c3;font-size:11px;line-height:1.45;margin:10px 2px 0;min-height:16px}.quality{display:flex;justify-content:space-between;gap:8px;margin:8px 2px 0;color:#81909d;font-size:10px}.quality b{color:#69efc1;font-weight:700}.console{background:rgba(9,17,25,.96);border-color:rgba(105,239,193,.16)}.tool:active,button:active{transform:scale(.97)}
+.vehicle-arrow{width:34px;height:42px;display:block;background:linear-gradient(180deg,#a0ffe0,#42cda5);clip-path:polygon(50% 0,94% 82%,50% 66%,6% 82%);filter:drop-shadow(0 3px 5px #0009);border:2px solid #fff}.maplibregl-ctrl-attrib{font-size:9px!important}.maplibregl-ctrl-bottom-right{bottom:205px!important}
+@media(max-width:380px){.brand{padding:8px 10px}.status{padding:10px;font-size:9px}.search{top:78px}.stat{padding:9px 7px}.stat strong{font-size:19px}.console{padding:12px}.actions button{font-size:10px;padding:11px 7px}}
+
+/* V1.1 premium 3D navigation visual system */
+:root{--bg:#eaf1f7;--panel:#101d2b;--panel2:#192b3d;--mint:#68e8c4;--muted:#9aaabd;--line:rgba(255,255,255,.13)}
+#map{background:#dce7ef}
+.top{top:max(12px,env(safe-area-inset-top));}
+.brand{background:rgba(8,20,34,.94);border:1px solid rgba(255,255,255,.16);border-radius:20px;box-shadow:0 12px 32px #10243b44}
+.status{background:rgba(8,20,34,.94);border:1px solid rgba(255,255,255,.16);border-radius:24px;font-weight:800}
+.search{top:84px;background:rgba(9,22,36,.96);border:1px solid rgba(255,255,255,.16);border-radius:23px;padding:9px;box-shadow:0 15px 35px #10243b55}
+.search input{font-size:16px}
+.search button.primary{background:#67e9c1;color:#062b2b;padding:14px 19px;border-radius:15px}
+.turn-banner{top:151px;background:linear-gradient(115deg,rgba(10,43,88,.98),rgba(14,74,143,.97));border:1px solid rgba(151,203,255,.5);border-radius:22px;box-shadow:0 16px 42px #061d3d66;padding:14px 16px}
+.turn-arrow{background:#fff;color:#1256b5;border-radius:16px;box-shadow:0 5px 18px #001a3a55}
+.turn-distance{font-size:23px;letter-spacing:-.5px}
+.turn-instruction{font-size:13px;color:#e1efff}
+.tools{top:43%;right:13px}
+.tool{background:rgba(9,22,36,.95);border:1px solid rgba(255,255,255,.16);box-shadow:0 8px 22px #07192d55}
+.console{background:rgba(8,20,33,.96);border:1px solid rgba(153,196,231,.25);border-radius:25px;box-shadow:0 18px 48px #05172b66;padding:14px}
+.live{color:#70eac6}
+.version{font-weight:750;letter-spacing:.3px}
+.stat{background:linear-gradient(145deg,#1c3044,#142638);border:1px solid rgba(190,220,245,.15);border-radius:17px}
+.stat strong{font-size:23px}
+.actions button{border-radius:13px}
+.actions .primary{background:#68e9c2;color:#062c2b}
+.secondary-actions button{background:#1a3045}
+.secondary-actions button.active{background:#174b49;color:#7cf1d0}
+#message{font-size:11px}
+.vehicle-car{width:34px;height:46px;filter:drop-shadow(0 5px 7px #061b3c88);transform-origin:50% 50%}
+.vehicle-car svg{display:block;width:100%;height:100%}
+.maplibregl-marker{z-index:4}
+.maplibregl-ctrl-attrib{background:rgba(255,255,255,.82)!important;color:#243548!important;border-radius:8px 0 0 0}
+.maplibregl-ctrl-attrib a{color:#1d4e83!important}
+@media(max-width:390px){.turn-banner{top:145px;padding:11px 12px}.turn-distance{font-size:20px}.turn-instruction{font-size:11px}.console{padding:12px}.stat strong{font-size:20px}.tools{top:42%}}
+
+</style>
+</head>
+<body>
+<div id="map"></div>
+<header class="top"><div class="brand"><div class="logo">N</div><div><b>NEXT GEN NAV</b><small>DRIVE BEYOND</small></div></div><div class="status" id="systemStatus">● SYSTEM READY</div></header>
+<div class="search"><span style="color:var(--mint);padding-left:8px">⌕</span><input id="destination" placeholder="Nereye gitmek istiyorsun?" autocomplete="off"><button class="primary" id="searchBtn">ARA</button></div>
+<div class="tools"><button class="tool" id="locate" aria-label="Konumum">◎</button><button class="tool" id="overview" aria-label="Rotayı göster">◇</button><button class="tool" id="north" aria-label="Kuzeye dön">N</button></div>
+<div class="turn-banner" id="turnBanner" aria-live="polite"><div class="turn-arrow" id="turnArrow">↑</div><div class="turn-copy"><div class="turn-distance" id="turnDistance">Rota hazır</div><div class="turn-instruction" id="turnInstruction">Sürüş yönlendirmesi burada gösterilir.</div></div></div>
+<section class="console"><div class="head"><span class="live">● NAVIGATION CONSOLE</span><span class="version">V1.1 · 3D DRIVE EXPERIENCE</span></div>
+<div class="stats"><div class="stat"><strong id="speed">—</strong><small>KM/H</small></div><div class="stat"><strong id="distance">—</strong><small>KALAN MESAFE</small></div><div class="stat"><strong id="duration">—</strong><small>TAHMİNİ SÜRE</small></div></div>
+<select id="routeChoice" class="route-picker" aria-label="Alternatif rota seç"></select>
+<div class="actions"><button class="primary" id="searchRoute">ROTA ÇİZ</button><button id="startDrive">SÜRÜŞÜ BAŞLAT</button><button id="stopDrive">DURDUR</button></div><div class="actions secondary-actions"><button id="voiceToggle">SES: AÇIK</button><button id="recenter">KONUMUMA DÖN</button></div><div class="quality"><span>GPS KALİTESİ: <b id="gpsQuality">BEKLENİYOR</b></span><span id="routeState">ROTA: HAZIR DEĞİL</span></div><div id="message">Varış noktasını yazıp ARA düğmesine bas. Deneysel navigasyon prototipidir; trafik ve şerit bilgisi sunmaz. Sürüşte ekrana bakma.</div></section>
+<script>
+const msg=document.getElementById('message'),destinationInput=document.getElementById('destination'),speedEl=document.getElementById('speed'),distanceEl=document.getElementById('distance'),durationEl=document.getElementById('duration'),systemStatus=document.getElementById('systemStatus'),turnBanner=document.getElementById('turnBanner'),turnArrow=document.getElementById('turnArrow'),turnDistance=document.getElementById('turnDistance'),turnInstruction=document.getElementById('turnInstruction');
+const map=new maplibregl.Map({container:'map',style:'https://tiles.openfreemap.org/styles/liberty',center:[28.883,41.035],zoom:16,pitch:62,bearing:-18,attributionControl:true});
+let activeMapStyle='https://tiles.openfreemap.org/styles/liberty';
+map.setStyle(activeMapStyle);
+map.on('style.load',()=>{if(lastRoute&&destinationPosition&&userPosition){try{renderSelectedRoute(false)}catch(e){sayStatus('Harita teması güncellendi; rotayı yeniden çizmen gerekebilir.')}}});
+map.addControl(new maplibregl.NavigationControl({showCompass:false,showZoom:false}),'bottom-right');
+let userPosition=null,userMarker=null,destinationMarker=null,watchId=null,routeBounds=null,lastRoute=null,routeSteps=[],spokenSteps=new Set(),lastCameraUpdate=0,lastVoiceTime=0,destinationPosition=null,isDriving=false,availableRoutes=[],selectedRouteIndex=0,nextStepIndex=0,voiceEnabled=true,lastGoodFix=0,arrivalAnnounced=false,rerouteInProgress=false,lastRerouteAt=0;
+let lastAcceptedTimestamp=0,lastRawPosition=null,lastRawTimestamp=0,lastHeadingPosition=null,lastHeadingTimestamp=0,smoothedHeading=null,smoothedSpeed=null,offRouteFixCount=0,lastGeocodeAt=0,lastRouteRequestAt=0;
+function sayStatus(t){msg.textContent=t}function formatDistance(m){return m>=1000?(m/1000).toFixed(1)+' km':Math.max(0,Math.round(m))+' m'}function formatDuration(s){const min=Math.max(1,Math.round(s/60));return min>=60?Math.floor(min/60)+' sa '+(min%60)+' dk':min+' dk'}
+function haversine(a,b){const rad=x=>x*Math.PI/180,R=6371000,dLat=rad(b[1]-a[1]),dLon=rad(b[0]-a[0]),x=Math.sin(dLat/2)**2+Math.cos(rad(a[1]))*Math.cos(rad(b[1]))*Math.sin(dLon/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
+function nearestRouteProjection(position){
+ const coords=lastRoute?.geometry?.coordinates;
+ if(!coords?.length)return {distance:Infinity,index:0,t:0,point:position,remaining:destinationPosition?haversine(position,destinationPosition):0};
+ if(coords.length===1)return {distance:haversine(position,coords[0]),index:0,t:0,point:coords[0],remaining:haversine(position,coords[0])};
+ const lat0=position[1]*Math.PI/180,cosLat=Math.max(.01,Math.cos(lat0));
+ const xy=p=>[p[0]*111320*cosLat,p[1]*110540];
+ const P=xy(position);let best={distance:Infinity,index:0,t:0,point:coords[0]};
+ for(let i=0;i<coords.length-1;i++){
+  const A=xy(coords[i]),B=xy(coords[i+1]),dx=B[0]-A[0],dy=B[1]-A[1],den=dx*dx+dy*dy;
+  const t=den?Math.max(0,Math.min(1,((P[0]-A[0])*dx+(P[1]-A[1])*dy)/den)):0;
+  const point=[coords[i][0]+(coords[i+1][0]-coords[i][0])*t,coords[i][1]+(coords[i+1][1]-coords[i][1])*t];
+  const distance=haversine(position,point);
+  if(distance<best.distance)best={distance,index:i,t,point};
+ }
+ let remaining=haversine(position,best.point);
+ remaining+=haversine(best.point,coords[best.index+1]);
+ for(let i=best.index+1;i<coords.length-1;i++)remaining+=haversine(coords[i],coords[i+1]);
+ best.remaining=remaining;
+ return best;
+}
+function nearestRouteDistance(position){return nearestRouteProjection(position).distance}
+async function recoverRouteIfOffCourse(accuracy){
+ if(!isDriving||!destinationPosition||!lastRoute||rerouteInProgress||Date.now()-lastRerouteAt<30000)return;
+ if(!Number.isFinite(accuracy)||accuracy>35)return;
+ const off=nearestRouteDistance(userPosition);
+ const threshold=Math.max(45,accuracy*1.8);
+ if(off>threshold)offRouteFixCount++;else offRouteFixCount=0;
+ if(offRouteFixCount<3)return;
+ offRouteFixCount=0;rerouteInProgress=true;lastRerouteAt=Date.now();
+ sayStatus('Rota dışına çıkış doğrulandı. Yeni rota hesaplanıyor…');
+ try{await drawRoute(destinationPosition);sayStatus('Yeni rota hazır. Trafik ve yol kapanışı bilgisi bulunmadığını unutma.');}
+ catch(e){sayStatus('Yeni rota alınamadı. Mevcut yönlendirmeyi kontrol et ve güvenli yerde tekrar dene.');}
+ finally{rerouteInProgress=false;}
+}
+function routeRemainingMeters(position){if(!lastRoute?.geometry?.coordinates?.length)return destinationPosition?haversine(position,destinationPosition):0;return nearestRouteProjection(position).remaining}
+function bearingBetween(a,b){const rad=x=>x*Math.PI/180,deg=x=>(x*180/Math.PI+360)%360,lat1=rad(a[1]),lat2=rad(b[1]),dlon=rad(b[0]-a[0]);return deg(Math.atan2(Math.sin(dlon)*Math.cos(lat2),Math.cos(lat1)*Math.sin(lat2)-Math.sin(lat1)*Math.cos(lat2)*Math.cos(dlon)))}
+function blendAngle(a,b,alpha){if(a==null)return b;const delta=((b-a+540)%360)-180;return(a+delta*alpha+360)%360}
+function wait(ms){return new Promise(resolve=>setTimeout(resolve,ms))}
+async function rateLimitedFetch(url,kind){
+ const now=Date.now(),last=kind==='geocode'?lastGeocodeAt:lastRouteRequestAt,delay=Math.max(0,1100-(now-last));
+ if(delay)await wait(delay);
+ if(kind==='geocode')lastGeocodeAt=Date.now();else lastRouteRequestAt=Date.now();
+ return fetch(url,{signal:AbortSignal.timeout(18000)});
+}
+function speak(text){if(!voiceEnabled||!('speechSynthesis'in window))return;const now=Date.now();if(now-lastVoiceTime<2500)return;lastVoiceTime=now;window.speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(text);u.lang='tr-TR';u.rate=1;u.pitch=1;window.speechSynthesis.speak(u)}
+function makeInstruction(step){const m=step.maneuver||{},type=m.type||'turn',mod=m.modifier||'',road=step.name?(' '+step.name+' yoluna'):'';if(type==='arrive')return'Varış noktanıza ulaştınız.';if(type==='roundabout'||type==='rotary')return'Dönel kavşaktan çıkış yapın'+road+'.';if(type==='uturn')return'U dönüşü yapın.';if(type==='merge')return'Yola katılın'+road+'.';if(type==='fork')return mod.includes('left')?'Yol ayrımında sola devam edin.':'Yol ayrımında sağa devam edin.';if(mod.includes('sharp left'))return'Keskin sola dönün'+road+'.';if(mod.includes('slight left'))return'Hafif sola dönün'+road+'.';if(mod.includes('left'))return'Sola dönün'+road+'.';if(mod.includes('sharp right'))return'Keskin sağa dönün'+road+'.';if(mod.includes('slight right'))return'Hafif sağa dönün'+road+'.';if(mod.includes('right'))return'Sağa dönün'+road+'.';if(type==='depart')return'Yola çıkın'+road+'.';return'Düz devam edin'+road+'.'}
+function updateMarker(p){
+ const c=p.coords,acc=Number(c.accuracy),raw=[c.longitude,c.latitude],stamp=Number(p.timestamp)||Date.now();
+ const quality=document.getElementById('gpsQuality');
+ quality.textContent=Number.isFinite(acc)?(acc<=10?'ÇOK İYİ':acc<=20?'İYİ':acc<=40?'ORTA':acc<=80?'ZAYIF':'ÇOK ZAYIF'):'BİLİNMİYOR';
+ if(!Number.isFinite(raw[0])||!Number.isFinite(raw[1])||!Number.isFinite(acc))return false;
+ if(stamp<=lastAcceptedTimestamp)return false;
+ if(acc>100&&userPosition){sayStatus('GPS doğruluğu çok düşük. Daha açık bir alanda konumun netleşmesini bekle.');return false;}
+ if(lastRawPosition&&lastRawTimestamp){
+  const elapsed=Math.max(.25,(stamp-lastRawTimestamp)/1000),jump=haversine(lastRawPosition,raw);
+  const physicallyPossible=Math.max(100,elapsed*55+acc*1.5);
+  if(jump>physicallyPossible&&acc<60){sayStatus('GPS konum sıçraması filtrelendi; daha tutarlı ölçüm bekleniyor.');return false;}
+ }
+ const previous=userPosition?userPosition.slice():null;
+ let filtered=raw;
+ if(previous){
+  const alpha=Math.max(.35,Math.min(.85,.9-(acc/100)));
+  filtered=[previous[0]+(raw[0]-previous[0])*alpha,previous[1]+(raw[1]-previous[1])*alpha];
+ }
+ const elapsedHeading=lastHeadingTimestamp?Math.max(.2,(stamp-lastHeadingTimestamp)/1000):0;
+ let heading=null;
+ const rawSpeed=Number.isFinite(c.speed)&&c.speed>=0?c.speed:null;
+ if(rawSpeed!==null){
+  smoothedSpeed=smoothedSpeed===null?rawSpeed:smoothedSpeed*.65+rawSpeed*.35;
+ }
+ if(Number.isFinite(c.heading)&&c.heading>=0&&rawSpeed!==null&&rawSpeed>1.4){
+  heading=c.heading;
+ }else if(lastHeadingPosition&&haversine(lastHeadingPosition,filtered)>4&&elapsedHeading>0){
+  const derived=bearingBetween(lastHeadingPosition,filtered);
+  const derivedSpeed=haversine(lastHeadingPosition,filtered)/elapsedHeading;
+  if(derivedSpeed>1.2)heading=derived;
+ }
+ if(heading!==null)smoothedHeading=blendAngle(smoothedHeading,heading,.35);
+ if(previous&&haversine(previous,filtered)>2){
+  lastHeadingPosition=filtered.slice();lastHeadingTimestamp=stamp;
+ }else if(!lastHeadingPosition){lastHeadingPosition=filtered.slice();lastHeadingTimestamp=stamp;}
+ lastRawPosition=raw;lastRawTimestamp=stamp;lastAcceptedTimestamp=stamp;
+ lastGoodFix=Date.now();userPosition=filtered;
+ document.getElementById('routeState').textContent=destinationPosition?'ROTA: AKTİF':'ROTA: HAZIR DEĞİL';
+ if(!userMarker){
+  const el=document.createElement('div');el.className='vehicle-car';el.innerHTML='<svg viewBox="0 0 48 64" aria-hidden="true"><path d="M14 7 Q16 2 24 2 Q32 2 34 7 L42 23 L42 51 Q42 58 35 58 H13 Q6 58 6 51 V23 Z" fill="#176BFF" stroke="#fff" stroke-width="3"/><path d="M15 13 Q24 8 33 13 L37 25 H11 Z" fill="#BFE3FF"/><path d="M11 34 H37 V48 H11 Z" fill="#0C3E9E"/><path d="M8 20 L3 25 V35 L8 32 M40 20 L45 25 V35 L40 32" fill="#fff"/><circle cx="13" cy="51" r="3" fill="#fff"/><circle cx="35" cy="51" r="3" fill="#fff"/></svg>';
+  userMarker=new maplibregl.Marker({element:el,rotationAlignment:'map',pitchAlignment:'map'}).setLngLat(userPosition).addTo(map);
+ }else userMarker.setLngLat(userPosition);
+ if(smoothedHeading!==null)userMarker.setRotation(smoothedHeading);
+ const shownSpeed=smoothedSpeed!==null?smoothedSpeed:(rawSpeed??0);
+ speedEl.textContent=shownSpeed>=0?(shownSpeed*3.6).toFixed(0):'—';
+ if(destinationPosition){
+  const rem=routeRemainingMeters(userPosition);
+  distanceEl.textContent=formatDistance(rem);
+  const estimated=shownSpeed>1.2?rem/shownSpeed*1.12:(lastRoute?lastRoute.duration*(rem/Math.max(1,lastRoute.distance)):rem/8.33);
+  durationEl.textContent=formatDuration(estimated);
+  if(rem<35&&!arrivalAnnounced){arrivalAnnounced=true;if(isDriving){speak('Varış noktanıza ulaştınız.');sayStatus('Varış noktanıza ulaştınız.');}}
+  else if(rem>60){arrivalAnnounced=false;}
+ }
+ if(isDriving){
+  recoverRouteIfOffCourse(acc);
+  const now=Date.now();
+  if(now-lastCameraUpdate>1600){
+   const camera={center:userPosition,zoom:17,pitch:58,duration:850,essential:true};
+   if(smoothedHeading!==null&&shownSpeed>1.2)camera.bearing=smoothedHeading;
+   map.easeTo(camera);lastCameraUpdate=now;
+  }
+  checkVoiceGuidance();
+ }
+ return true;
+}
+function turnSymbol(step){const m=step?.maneuver||{},mod=m.modifier||'',type=m.type||'';if(type==='arrive')return'◎';if(type==='roundabout'||type==='rotary')return'↻';if(type==='uturn')return'↶';if(mod.includes('sharp left'))return'↰';if(mod.includes('slight left'))return'↖';if(mod.includes('left'))return'←';if(mod.includes('sharp right'))return'↱';if(mod.includes('slight right'))return'↗';if(mod.includes('right'))return'→';if(type==='fork')return mod.includes('left')?'↖':'↗';return'↑'}
+function updateTurnBanner(){if(!routeSteps.length||!userPosition){turnBanner.classList.remove('visible');return}while(nextStepIndex<routeSteps.length){const step=routeSteps[nextStepIndex],loc=step.maneuver?.location;if(!loc){nextStepIndex++;continue}const d=haversine(userPosition,loc);if(d<38&&step.maneuver.type!=='arrive'){nextStepIndex++;continue}turnArrow.textContent=turnSymbol(step);turnDistance.textContent=d<35?'Şimdi':formatDistance(d)+' sonra';turnInstruction.textContent=makeInstruction(step);turnBanner.classList.add('visible');if(isDriving&&d<500&&!spokenSteps.has(nextStepIndex)){spokenSteps.add(nextStepIndex);const phrase=(d>180?'Yaklaşık '+Math.round(d/50)*50+' metre sonra ':'')+makeInstruction(step);speak(phrase);sayStatus(phrase)}return}turnArrow.textContent='◎';turnDistance.textContent='Varış noktasındasınız';turnInstruction.textContent='Hedefinize ulaştınız.';turnBanner.classList.add('visible');if(isDriving&&!spokenSteps.has('arrived')){spokenSteps.add('arrived');speak('Varış noktanıza ulaştınız.');sayStatus('Varış noktanıza ulaştınız.')}}
+function checkVoiceGuidance(){updateTurnBanner()}
+function getLocation(){return new Promise((resolve,reject)=>{if(!navigator.geolocation){reject(new Error('Bu tarayıcı GPS konumunu desteklemiyor.'));return}navigator.geolocation.getCurrentPosition(p=>{const accepted=updateMarker(p);if(accepted&&userPosition)resolve(userPosition);else if(userPosition)resolve(userPosition);else reject(new Error('GPS ölçümü henüz yeterince doğru değil. Birkaç saniye bekleyip tekrar dene.'))},e=>reject(new Error(e.code===1?'Konum izni verilmedi. Safari site ayarlarından konum erişimini aç.':e.code===2?'GPS konumu alınamadı. Açık alanda tekrar dene.':'GPS yanıt vermedi. Biraz bekleyip tekrar dene.')),{enableHighAccuracy:true,timeout:20000,maximumAge:0})})}
+async function geocode(q){const r=await rateLimitedFetch('https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=tr&q='+encodeURIComponent(q),'geocode');if(!r.ok)throw new Error('Adres araması şu anda başarısız oldu.');const d=await r.json();if(!d.length)throw new Error('Bu adres bulunamadı. Mahalle, ilçe veya bilinen bir yer adıyla tekrar dene.');return[Number(d[0].lon),Number(d[0].lat)]}
+function renderSelectedRoute(fit=true){const route=availableRoutes[selectedRouteIndex];if(!route)return;const feature={type:'Feature',properties:{},geometry:route.geometry};if(map.getSource('route'))map.getSource('route').setData(feature);else{map.addSource('route',{type:'geojson',data:feature});map.addLayer({id:'route-casing',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#ffffff','line-width':12,'line-opacity':.9}});map.addLayer({id:'route-line',type:'line',source:'route',layout:{'line-join':'round','line-cap':'round'},paint:{'line-color':'#176BFF','line-width':7,'line-opacity':1}})}if(destinationMarker)destinationMarker.remove();destinationMarker=new maplibregl.Marker({color:'#4ca8ff'}).setLngLat(destinationPosition).addTo(map);routeSteps=(route.legs||[]).flatMap(l=>l.steps||[]).filter(s=>s.maneuver&&s.maneuver.type!=='depart');spokenSteps.clear();nextStepIndex=0;turnBanner.classList.add('visible');updateTurnBanner();distanceEl.textContent=formatDistance(route.distance);durationEl.textContent=formatDuration(route.duration);lastRoute=route;const b=new maplibregl.LngLatBounds(userPosition,userPosition);route.geometry.coordinates.forEach(c=>b.extend(c));routeBounds=b;if(fit)map.fitBounds(b,{padding:{top:140,bottom:255,left:45,right:45},maxZoom:16,duration:900});sayStatus('Rota '+(selectedRouteIndex+1)+' hazır: '+formatDistance(route.distance)+', yaklaşık '+formatDuration(route.duration)+'. '+(availableRoutes.length>1?'Alternatif rotayı üst menüden seçebilirsin. ':'')+'Sürüşü başlat düğmesine bas.')}
+async function drawRoute(to){if(!userPosition)await getLocation();sayStatus('Yol rotaları hesaplanıyor…');const coords=userPosition.join(',')+';'+to.join(','),url='https://router.project-osrm.org/route/v1/driving/'+coords+'?alternatives=true&overview=full&geometries=geojson&steps=true',r=await rateLimitedFetch(url,'route');if(!r.ok)throw new Error('Ücretsiz rota sunucusu şu anda yanıt vermiyor. Biraz sonra tekrar dene.');const d=await r.json();if(d.code!=='Ok'||!d.routes?.length)throw new Error('Bu iki nokta arasında araç rotası bulunamadı.');availableRoutes=d.routes;selectedRouteIndex=0;destinationPosition=to;offRouteFixCount=0;const picker=document.getElementById('routeChoice');picker.innerHTML='';availableRoutes.forEach((route,i)=>{const option=document.createElement('option');option.value=String(i);option.textContent='Rota '+(i+1)+' · '+formatDistance(route.distance)+' · '+formatDuration(route.duration);picker.appendChild(option)});picker.style.display=availableRoutes.length>1?'block':'none';renderSelectedRoute(true)}
+async function searchDestination(){const q=destinationInput.value.trim();if(!q){sayStatus('Önce gitmek istediğin yeri yaz.');return}try{sayStatus('Varış noktası aranıyor…');await drawRoute(await geocode(q))}catch(e){sayStatus(e.message||'Bir hata oluştu.')}}
+function startDrive(){if(!destinationPosition||!lastRoute){sayStatus('Önce varış noktasını ara ve rota oluştur.');return}if(!navigator.geolocation||!navigator.geolocation.watchPosition){sayStatus('Bu tarayıcı canlı GPS takibini desteklemiyor.');return}if(watchId!==null)navigator.geolocation.clearWatch(watchId);isDriving=true;arrivalAnnounced=false;offRouteFixCount=0;systemStatus.textContent='● LIVE GPS ACTIVE';sayStatus('Canlı GPS başlatılıyor. En iyi doğruluk için iPhone konum iznini açık tut ve sayfayı ön planda bırak.');getLocation().catch(e=>sayStatus(e.message));watchId=navigator.geolocation.watchPosition(updateMarker,e=>{sayStatus(e.code===1?'Konum izni kapalı. Safari site ayarlarından izin ver.':e.code===2?'GPS sinyali alınamıyor. Açık alana geç.':'GPS güncellemesi gecikti; konum bekleniyor…')},{enableHighAccuracy:true,maximumAge:0,timeout:20000})}
+function stopDrive(){isDriving=false;if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null}if('speechSynthesis'in window)window.speechSynthesis.cancel();systemStatus.textContent='● SYSTEM READY';sayStatus('Sürüş takibi durduruldu.')}
+document.getElementById('voiceToggle').classList.add('active');document.getElementById('searchBtn').addEventListener('click',searchDestination);document.getElementById('searchRoute').addEventListener('click',searchDestination);destinationInput.addEventListener('keydown',e=>{if(e.key==='Enter')searchDestination()});document.getElementById('routeChoice').addEventListener('change',e=>{selectedRouteIndex=Number(e.target.value)||0;renderSelectedRoute(true)});document.getElementById('startDrive').addEventListener('click',startDrive);document.getElementById('stopDrive').addEventListener('click',stopDrive);document.getElementById('voiceToggle').addEventListener('click',()=>{voiceEnabled=!voiceEnabled;const b=document.getElementById('voiceToggle');b.textContent=voiceEnabled?'SES: AÇIK':'SES: KAPALI';b.classList.toggle('active',voiceEnabled);if(!voiceEnabled&&'speechSynthesis'in window)window.speechSynthesis.cancel();sayStatus(voiceEnabled?'Türkçe sesli yönlendirme açık.':'Sesli yönlendirme kapalı.');});document.getElementById('recenter').addEventListener('click',()=>{if(userPosition)map.easeTo({center:userPosition,zoom:17,pitch:58,duration:700});else getLocation().then(p=>map.easeTo({center:p,zoom:17,pitch:58,duration:700})).catch(()=>sayStatus('Konum alınamadı. Konum iznini kontrol et.'));});
+document.getElementById('locate').addEventListener('click',async()=>{try{await getLocation();map.easeTo({center:userPosition,zoom:17,pitch:58,duration:800});sayStatus('Konum bulundu. GPS doğruluğu cihazına göre değişir.')}catch(e){sayStatus('Konum alınamadı. iPhone ayarlarından bu site için konum iznini aç.')}});
+document.getElementById('overview').addEventListener('click',()=>{if(routeBounds)map.fitBounds(routeBounds,{padding:{top:140,bottom:255,left:45,right:45},maxZoom:16});else if(userPosition)map.easeTo({center:userPosition,zoom:16})});document.getElementById('north').addEventListener('click',()=>map.easeTo({bearing:0,pitch:0,duration:500}));map.on('load',()=>sayStatus('V1.1 hazır. 3D sürüş görünümü, mavi rota ve GPS filtreleme etkin. Ücretsiz demo servisleri kullanılır; trafik ve şerit verisi yoktur.'));window.addEventListener('pagehide',()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId)});
+</script>
+</body>
+</html>
